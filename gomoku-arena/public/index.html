@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="wood">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gomoku Arena — Cờ Caro 15×15 · Gomoku v1</title>
+  <script>
+    try {
+      var raw = localStorage.getItem('gomoku_arena_prefs_v1');
+      if (raw) {
+        var prefs = JSON.parse(raw);
+        var allowed = { wood: 1, hanji: 1, celadon: 1, ink: 1 };
+        if (prefs && allowed[prefs.theme]) {
+          document.documentElement.dataset.theme = prefs.theme;
+        }
+      }
+    } catch (_) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 38 30" width="38" height="30" fill="none">
+            <circle cx="14" cy="15" r="11" fill="url(#logoBlack)" stroke="rgba(255,255,255,0.22)" stroke-width="0.9" />
+            <circle cx="24" cy="15" r="10.8" fill="url(#logoWhite)" stroke="rgba(0,0,0,0.22)" stroke-width="1" />
+            <defs>
+              <radialGradient id="logoBlack" cx="34%" cy="30%" r="68%">
+                <stop offset="0%" stop-color="#6A706B" />
+                <stop offset="48%" stop-color="#222624" />
+                <stop offset="100%" stop-color="#0B0D0C" />
+              </radialGradient>
+              <radialGradient id="logoWhite" cx="34%" cy="30%" r="72%">
+                <stop offset="0%" stop-color="#FFFFFF" />
+                <stop offset="70%" stop-color="#F1EDE4" />
+                <stop offset="100%" stop-color="#CFC6B5" />
+              </radialGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Gomoku Arena</h1>
+          <p class="subtitle">Cờ Caro 15×15 · Gomoku v1 (HCE + PVS)</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="theme-picker" role="radiogroup" aria-label="Chọn giao diện bàn cờ">
+          <button type="button" class="swatch" role="radio" aria-checked="true" data-theme="wood" title="Gỗ Kaya" aria-label="Giao diện Gỗ Kaya"></button>
+          <button type="button" class="swatch" role="radio" aria-checked="false" data-theme="hanji" title="Giấy Dó" aria-label="Giao diện Giấy Dó"></button>
+          <button type="button" class="swatch" role="radio" aria-checked="false" data-theme="celadon" title="Ngọc Bích" aria-label="Giao diện Ngọc Bích"></button>
+          <button type="button" class="swatch" role="radio" aria-checked="false" data-theme="ink" title="Đá Mực (Tối)" aria-label="Giao diện Đá Mực tối"></button>
+        </div>
+
+        <div class="toolbar-divider" aria-hidden="true"></div>
+
+        <button type="button" class="chip-btn" id="btnNumbers" aria-pressed="false" title="Hiện số thứ tự nước đi (N)">
+          <span class="chip-icon" aria-hidden="true">#</span>
+          <span class="chip-label">Số nước</span>
+        </button>
+
+        <button type="button" class="chip-btn active" id="btnSound" aria-pressed="true" title="Bật/tắt âm thanh">
+          <span class="chip-icon" id="soundIcon" aria-hidden="true">
+            <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7h3l4-3.2v10.4L6 11H3z" />
+              <path d="M12.7 6.3a4 4 0 0 1 0 5.4" />
+              <path d="M14.8 4.4a6.7 6.7 0 0 1 0 9.2" />
+            </svg>
+          </span>
+          <span class="chip-label" id="soundLabel">Âm thanh</span>
+        </button>
+
+        <button type="button" class="icon-btn" id="btnShortcuts" aria-label="Xem phím tắt" title="Phím tắt (?)">?</button>
+      </div>
+    </header>
+
+    <main class="arena">
+      <section class="board-stage" aria-label="Bàn cờ">
+        <div class="board-row">
+          <div class="eval-rail" id="evalRail" role="img" aria-label="Thanh đánh giá thế cờ: cân bằng">
+            <span class="eval-end-label eval-white-label">T</span>
+            <div class="eval-bar" id="evalBar" style="--black-pct: 50%;">
+              <div class="eval-fill"></div>
+              <div class="eval-midline" aria-hidden="true"></div>
+            </div>
+            <span class="eval-end-label eval-black-label">Đ</span>
+          </div>
+
+          <div class="board-frame" id="boardFrame">
+            <svg
+              id="boardSvg"
+              viewBox="0 0 560 560"
+              tabindex="0"
+              role="application"
+              aria-label="Bàn cờ Gomoku 15 nhân 15. Dùng phím mũi tên để di chuyển con trỏ, Enter hoặc Space để đặt quân."
+            ></svg>
+
+            <div class="win-overlay hidden" id="winOverlay" role="dialog" aria-modal="true" aria-labelledby="winTitle" aria-describedby="winSub">
+              <div class="win-card">
+                <div class="win-badge" id="winBadge">CHIẾN THẮNG</div>
+                <h2 id="winTitle">Bạn thắng!</h2>
+                <p id="winSub">Hoàn tất 5 quân liên tiếp sau 0 nước.</p>
+                <div class="win-actions">
+                  <button type="button" class="btn primary" id="btnOverlayRematch">Đánh ván mới</button>
+                  <button type="button" class="btn secondary" id="btnOverlayView">Xem lại bàn cờ</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="board-subbar" id="boardSubbar">
+          <div class="subbar-item review-bar hidden" id="reviewBar">
+            <span class="subbar-text" id="reviewText">Đang xem nước 0 / 0</span>
+            <button type="button" class="btn-inline" id="btnReturnLive">Về nước mới nhất</button>
+          </div>
+
+          <div class="subbar-item touch-bar hidden" id="touchConfirmBar">
+            <span class="subbar-text">Xác nhận vị trí <strong class="mono" id="pendingCoord">H8</strong></span>
+            <div class="subbar-actions">
+              <button type="button" class="btn-inline subtle" id="btnCancelPending">Hủy</button>
+              <button type="button" class="btn primary btn-sm" id="btnConfirmPending">Đặt quân</button>
+            </div>
+          </div>
+
+          <div class="subbar-item postgame-bar hidden" id="postGameBar">
+            <span class="subbar-text" id="postGameText">Ván đấu đã kết thúc.</span>
+            <button type="button" class="btn primary btn-sm" id="btnPostRematch">Đánh ván mới</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="console" aria-label="Bảng điều khiển và phân tích trận đấu">
+        <section class="panel status-panel">
+          <div class="status-top">
+            <div class="turn-indicator">
+              <span class="dot black" id="turnDot" aria-hidden="true"></span>
+              <span class="status-text" id="statusText" aria-live="polite">Lượt của bạn (Đen)</span>
+            </div>
+            <span class="timer mono" id="timerText" aria-label="Thời gian ván đấu">0:00</span>
+          </div>
+
+          <div class="score-strip">
+            <div class="score-values" id="sessionScore" aria-label="Tỷ số phiên chơi">
+              <span class="score-side">Bạn <strong class="mono" id="scoreHuman">0</strong></span>
+              <span class="score-sep" aria-hidden="true">–</span>
+              <span class="score-side"><strong class="mono" id="scoreAi">0</strong> AI</span>
+              <span class="score-draw hidden" id="scoreDrawWrap">(<span class="mono" id="scoreDraw">0</span> hòa)</span>
+            </div>
+            <button type="button" class="link-btn" id="btnResetScore" title="Đặt lại tỷ số phiên chơi">Đặt lại</button>
+          </div>
+
+          <div class="thinking-row hidden" id="thinkingRow" aria-live="polite">
+            <div class="thinking-meta">
+              <span class="think-spinner" aria-hidden="true"></span>
+              <span>AI đang tính nước…</span>
+              <span class="think-elapsed mono" id="thinkElapsed">0.0s / ~8.5s</span>
+            </div>
+            <div class="think-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="thinkProgressWrap">
+              <div class="think-progress-fill" id="thinkProgressFill"></div>
+            </div>
+          </div>
+
+          <div class="error-banner hidden" id="errorBanner" role="alert">
+            <div class="error-copy">
+              <strong>Không nhận được nước đi từ AI</strong>
+              <span id="errorDetail"></span>
+            </div>
+            <button type="button" class="btn primary btn-sm" id="btnRetryAi">Thử lại</button>
+          </div>
+        </section>
+
+        <section class="panel controls-panel">
+          <h2 class="panel-heading">Thiết lập trận đấu</h2>
+
+          <div class="field">
+            <span class="field-label" id="sideLabel">Quân của bạn</span>
+            <div class="segmented segmented-2" role="radiogroup" aria-labelledby="sideLabel">
+              <button type="button" class="seg-btn active" role="radio" aria-checked="true" data-side="0">
+                <span class="mini-stone b" aria-hidden="true"></span>
+                <span>Cầm Đen <small>Đi trước</small></span>
+              </button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-side="1">
+                <span class="mini-stone w" aria-hidden="true"></span>
+                <span>Cầm Trắng <small>Đi sau</small></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" id="levelLabel">Độ khó AI</span>
+            <div class="segmented segmented-4" role="radiogroup" aria-labelledby="levelLabel">
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-level="casual">
+                <span>Nhẹ</span>
+                <small class="mono">~1.2s</small>
+              </button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-level="strong">
+                <span>Khó</span>
+                <small class="mono">~3.5s</small>
+              </button>
+              <button type="button" class="seg-btn active" role="radio" aria-checked="true" data-level="master">
+                <span>Cao thủ</span>
+                <small class="mono">~8.5s</small>
+              </button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-level="max">
+                <span>Vô địch</span>
+                <small class="mono">~18s</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button type="button" class="btn secondary" id="btnUndo" disabled>↩ Đi lại</button>
+            <button type="button" class="btn primary" id="btnNewGame">Ván mới</button>
+          </div>
+
+          <label class="toggle-line" for="chkTapConfirm">
+            <input type="checkbox" id="chkTapConfirm" />
+            <span>Chạm 2 lần để đặt quân</span>
+          </label>
+        </section>
+
+        <section class="panel kifu-panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h2 class="panel-heading">Kỳ phổ</h2>
+              <span class="count-pill mono" id="moveCountLabel">0 nước</span>
+            </div>
+            <button type="button" class="link-btn" id="btnCopyKifu" disabled title="Sao chép kỳ phổ">Sao chép</button>
+          </div>
+
+          <div class="kifu-head" aria-hidden="true">
+            <span>#</span>
+            <span><i class="mini-stone b"></i> Đen</span>
+            <span><i class="mini-stone w"></i> Trắng</span>
+          </div>
+
+          <div class="kifu-list" id="kifuList" role="region" aria-label="Danh sách nước đi">
+            <div class="empty-history">Chọn một giao điểm trên bàn cờ để bắt đầu ván mới.</div>
+          </div>
+
+          <div class="kifu-nav" role="group" aria-label="Điều hướng kỳ phổ">
+            <button type="button" class="nav-btn" id="btnNavFirst" title="Về đầu ván (Home)" aria-label="Về đầu ván" disabled>|&lt;</button>
+            <button type="button" class="nav-btn" id="btnNavPrev" title="Nước trước (←)" aria-label="Xem nước trước" disabled>&lt;</button>
+            <button type="button" class="nav-btn" id="btnNavNext" title="Nước tiếp theo (→)" aria-label="Xem nước tiếp theo" disabled>&gt;</button>
+            <button type="button" class="nav-btn" id="btnNavLast" title="Về nước mới nhất (End)" aria-label="Về nước mới nhất" disabled>&gt;|</button>
+          </div>
+        </section>
+
+        <section class="panel telemetry-panel">
+          <div class="panel-header">
+            <h2 class="panel-heading">Gomoku v1</h2>
+            <span class="badge" id="engineBadge">Sẵn sàng</span>
+          </div>
+
+          <div class="eval-summary">
+            <span class="eval-summary-label">Đánh giá</span>
+            <strong class="eval-score mono" id="evalScoreText">Cân bằng (0)</strong>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-cell">
+              <span class="stat-label">Độ sâu</span>
+              <strong class="mono" id="statDepth">—</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">Nút duyệt</span>
+              <strong class="mono" id="statNodes">—</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">Thời gian</span>
+              <strong class="mono" id="statTime">—</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">Chiến thuật</span>
+              <strong class="mono" id="statReason">—</strong>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div class="modal-backdrop hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmDesc">
+    <div class="modal-card">
+      <h2 id="confirmTitle">Bắt đầu ván mới?</h2>
+      <p id="confirmDesc">Ván đấu hiện tại sẽ kết thúc và không thể đi lại.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn secondary" id="btnConfirmCancel">Tiếp tục ván này</button>
+        <button type="button" class="btn danger" id="btnConfirmOk">Ván mới</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="shortcutsModal" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 id="shortcutsTitle">Phím tắt</h2>
+        <button type="button" class="icon-btn" id="btnCloseShortcuts" aria-label="Đóng">×</button>
+      </div>
+      <dl class="shortcut-list">
+        <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Xem nước trước / sau trong kỳ phổ</dd></div>
+        <div><dt><kbd>Home</kbd> <kbd>End</kbd></dt><dd>Nhảy về đầu ván / nước mới nhất</dd></div>
+        <div><dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>Đi lại (hủy cả khi AI đang tính)</dd></div>
+        <div><dt><kbd>N</kbd></dt><dd>Bật / tắt số thứ tự nước đi</dd></div>
+        <div><dt><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> + <kbd>Enter</kbd></dt><dd>Điều khiển và đặt quân khi đang focus bàn cờ</dd></div>
+        <div><dt><kbd>?</kbd></dt><dd>Mở / đóng bảng phím tắt này</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>Đóng hộp thoại hoặc hủy vị trí đang chọn</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

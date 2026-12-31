@@ -1,0 +1,52 @@
+# Ignore everything by default — only track clean release versions & Web Arena
+# (All local training scripts, datasets, checkpoints, match logs, and third-party binaries remain untouched on disk)
+*
+!*/
+
+!.gitignore
+!README.md
+
+# Local Web Arena + Gomoku v1 & v2
+!gomoku-arena/server.js
+!gomoku-arena/public/index.html
+!gomoku-arena/public/app.js
+!gomoku-arena/public/style.css
+!gomoku-arena/engine/gomoku_v1.cpp
+!gomoku-arena/engine/gomoku_v1.exe
+!gomoku-arena/engine/gomoku_v2.cpp
+!gomoku-arena/engine/gomoku_v2.exe
+!gomoku-arena/engine/gomoku_v8.exe
+!gomoku-arena/engine/v8_champion.mixnet
+!gomoku-arena/engine/v6_book.txt
+
+# Gomoku v3
+!gomoku-v3/gomoku_v3.cpp
+!gomoku-v3/gomoku_v3.exe
+!gomoku-v3/v3.nnue
+
+# Gomoku v4 & v5
+!gomoku-v4/gomoku_v4.cpp
+!gomoku-v4/gomoku_v4.exe
+!gomoku-v4/v4.mixnet
+!gomoku-v4/v4_book.txt
+!gomoku-v4/v5.mixnet
+!gomoku-v4/v5_book.txt
+
+# Gomoku v6 & v6.1
+!gomoku-v6/gomoku_v6.cpp
+!gomoku-v6/gomoku_v6.exe
+!gomoku-v6/gomoku_v61.exe
+!gomoku-v6/v6.mixnet
+!gomoku-v6/v6_book.txt
+
+# Gomoku v7
+!gomoku-v7/gomoku_v7.cpp
+!gomoku-v7/gomoku_v7.exe
+!gomoku-v7/v7.mixnet
+!gomoku-v7/v6_book.txt
+
+# Gomoku v8 (Champion)
+!gomoku-v8/gomoku_v8.cpp
+!gomoku-v8/gomoku_v8.exe
+!gomoku-v8/v8_champion.mixnet
+!gomoku-v8/v6_book.txt
